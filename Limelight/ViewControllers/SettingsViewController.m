@@ -29,6 +29,10 @@ enum {
     CGSize _lastWindowSize;
     UIEdgeInsets _lastWindowSafeAreaInsets;
     CGFloat _lastWindowNativeScale;
+#if !TARGET_OS_TV
+    UILabel *_zoomPanLabel;
+    UISwitch *_zoomPanSwitch;
+#endif
 }
 
 @dynamic overrideUserInterfaceStyle;
@@ -145,7 +149,11 @@ static const int bitrateTable[] = {
         // indicators. Ignore any views we don't recognize.
         if (![view isKindOfClass:[UILabel class]] &&
             ![view isKindOfClass:[UISegmentedControl class]] &&
-            ![view isKindOfClass:[UISlider class]]) {
+            ![view isKindOfClass:[UISlider class]]
+#if !TARGET_OS_TV
+            && ![view isKindOfClass:[UISwitch class]]
+#endif
+            ) {
             continue;
         }
         
@@ -351,11 +359,46 @@ static const int bitrateTable[] = {
     [self.bitrateSlider addTarget:self action:@selector(bitrateSliderMoved) forControlEvents:UIControlEventValueChanged];
     [self updateBitrateText];
     [self updateResolutionDisplayViewText];
+
+#if !TARGET_OS_TV
+    // Keep the stream fixed during multitouch input when the user disables
+    // pinch zoom and two-finger panning. This only affects Touchscreen mode.
+    CGFloat settingsBottom = 0;
+    for (UIView *view in self.scrollView.subviews) {
+        if ([view isKindOfClass:[UILabel class]] ||
+            [view isKindOfClass:[UISegmentedControl class]] ||
+            [view isKindOfClass:[UISlider class]]) {
+            settingsBottom = MAX(settingsBottom, CGRectGetMaxY(view.frame));
+        }
+    }
+
+    _zoomPanLabel = [[UILabel alloc] initWithFrame:CGRectMake(16, settingsBottom + 18,
+        MAX(100, self.scrollView.bounds.size.width - 104), 44)];
+    _zoomPanLabel.text = @"Allow two-finger zoom and pan";
+    _zoomPanLabel.textColor = [UIColor whiteColor];
+    _zoomPanLabel.font = [UIFont systemFontOfSize:15];
+    _zoomPanLabel.adjustsFontSizeToFitWidth = YES;
+    _zoomPanLabel.minimumScaleFactor = 0.8;
+    [self.scrollView addSubview:_zoomPanLabel];
+
+    _zoomPanSwitch = [[UISwitch alloc] initWithFrame:CGRectZero];
+    [_zoomPanSwitch setOn:currentSettings.allowZoomAndPan animated:NO];
+    [_zoomPanSwitch sizeToFit];
+    _zoomPanSwitch.frame = CGRectMake(self.scrollView.bounds.size.width - _zoomPanSwitch.frame.size.width - 16,
+        settingsBottom + 18, _zoomPanSwitch.frame.size.width, _zoomPanSwitch.frame.size.height);
+    _zoomPanSwitch.enabled = currentSettings.absoluteTouchMode;
+    [self.scrollView addSubview:_zoomPanSwitch];
+#endif
 }
 
 - (void) touchModeChanged {
     // Disable on-screen controls in absolute touch mode
-    [self.onscreenControlSelector setEnabled:[self.touchModeSelector selectedSegmentIndex] == 0];
+    BOOL absoluteTouchMode = [self.touchModeSelector selectedSegmentIndex] == 1;
+    [self.onscreenControlSelector setEnabled:!absoluteTouchMode];
+#if !TARGET_OS_TV
+    _zoomPanSwitch.enabled = absoluteTouchMode;
+    _zoomPanLabel.enabled = absoluteTouchMode;
+#endif
 }
 
 - (void) updateBitrate {
@@ -636,6 +679,9 @@ static const int bitrateTable[] = {
     uint32_t preferredCodec = [self getChosenCodecPreference];
     BOOL useFramePacing = [self.framePacingSelector selectedSegmentIndex] == 1;
     BOOL absoluteTouchMode = [self.touchModeSelector selectedSegmentIndex] == 1;
+#if !TARGET_OS_TV
+    [[NSUserDefaults standardUserDefaults] setBool:_zoomPanSwitch.isOn forKey:@"allowZoomAndPan"];
+#endif
     BOOL statsOverlay = [self.statsOverlaySelector selectedSegmentIndex] == 1;
     BOOL enableHdr = [self.hdrSelector selectedSegmentIndex] == 1;
     uint32_t videoScalingMode = (uint32_t)[self.videoScalingSelector selectedSegmentIndex];
