@@ -208,7 +208,8 @@ static const CGFloat MIN_EXIT_SWIPE_DISTANCE = 100;
         [_scrollView setShowsHorizontalScrollIndicator:NO];
         [_scrollView setShowsVerticalScrollIndicator:NO];
         [_scrollView setDelegate:self];
-        [_scrollView setMaximumZoomScale:10.0f];
+        [_scrollView setScrollEnabled:_settings.allowZoomAndPan];
+        [_scrollView setMaximumZoomScale:_settings.allowZoomAndPan ? 10.0f : 1.0f];
         
         // Add StreamView inside a UIScrollView for absolute mode
         [_scrollView addSubview:_streamView];
