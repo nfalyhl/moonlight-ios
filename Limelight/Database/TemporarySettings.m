@@ -93,6 +93,10 @@
     self.onscreenControls = settings.onscreenControls;
     self.absoluteTouchMode = settings.absoluteTouchMode;
     self.statsOverlay = settings.statsOverlay;
+    NSUserDefaults *userDefaults = [NSUserDefaults standardUserDefaults];
+    // Preserve Moonlight's existing behavior for users who have not changed this setting.
+    self.allowZoomAndPan = [userDefaults objectForKey:@"allowZoomAndPan"] == nil ||
+        [userDefaults boolForKey:@"allowZoomAndPan"];
     self.videoScalingMode = (typeof(self.videoScalingMode))settings.videoScalingMode;
 #endif
     
