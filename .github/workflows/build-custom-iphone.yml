@@ -1,0 +1,53 @@
+name: Build custom Moonlight for iPhone
+
+on:
+  push:
+    branches:
+      - codex/ios-zoom-pan-toggle
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: xcode-27
+    steps:
+      - name: Check out source and submodules
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Download Moonlight dependencies
+        run: python3 setup-deps.py
+
+      - name: Build unsigned iOS app
+        run: >-
+          xcodebuild
+          -project Moonlight.xcodeproj
+          -scheme Moonlight
+          -configuration Release
+          -sdk iphoneos
+          -derivedDataPath build
+          CODE_SIGNING_ALLOWED=NO
+          CODE_SIGNING_REQUIRED=NO
+          CODE_SIGN_IDENTITY=
+          PRODUCT_BUNDLE_IDENTIFIER=com.lenovo.moonlight.zoompan
+          clean build
+
+      - name: Package unsigned IPA
+        run: |
+          set -euo pipefail
+          app_path="build/Build/Products/Release-iphoneos/Moonlight.app"
+          test -d "$app_path"
+          mkdir -p package/Payload
+          cp -R "$app_path" package/Payload/Moonlight.app
+          (cd package && /usr/bin/zip -qry ../Moonlight-unsigned.ipa Payload)
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Moonlight-unsigned-IPA
+          path: Moonlight-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
