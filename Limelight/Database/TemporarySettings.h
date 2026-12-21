@@ -39,6 +39,7 @@ typedef NS_ENUM(int32_t, ResolutionMode) {
 @property (nonatomic) BOOL enableHdr;
 @property (nonatomic) BOOL absoluteTouchMode;
 @property (nonatomic) BOOL statsOverlay;
+@property (nonatomic) BOOL allowZoomAndPan;
 @property (nonatomic) enum {
     VIDEO_SCALING_FIT,
     VIDEO_SCALING_FILL,
