@@ -132,11 +132,45 @@ static const int bitrateTable[] = {
     }
 }
 
+#if !TARGET_OS_TV
+- (void)layoutZoomPanControls {
+    if (_zoomPanLabel == nil || _zoomPanSwitch == nil) {
+        return;
+    }
+
+    CGFloat settingsBottom = 0;
+    for (UIView *view in self.scrollView.subviews) {
+        if (view == _zoomPanLabel || view == _zoomPanSwitch) {
+            continue;
+        }
+        if ([view isKindOfClass:[UILabel class]] ||
+            [view isKindOfClass:[UISegmentedControl class]] ||
+            [view isKindOfClass:[UISlider class]]) {
+            settingsBottom = MAX(settingsBottom, CGRectGetMaxY(view.frame));
+        }
+    }
+
+    CGFloat switchWidth = CGRectGetWidth(_zoomPanSwitch.frame);
+    CGFloat switchHeight = CGRectGetHeight(_zoomPanSwitch.frame);
+    CGFloat scrollViewWidth = CGRectGetWidth(self.scrollView.bounds);
+    CGFloat switchX = MAX(16, scrollViewWidth - switchWidth - 16);
+    CGFloat rowY = settingsBottom + 18;
+
+    // The settings page can be resized after viewDidLoad in the split layout.
+    // Recompute both frames from the current viewport so the switch stays visible.
+    _zoomPanLabel.frame = CGRectMake(16, rowY, MAX(100, switchX - 32), 44);
+    _zoomPanSwitch.frame = CGRectMake(switchX, rowY, switchWidth, switchHeight);
+}
+#endif
+
 // This view is rooted at a ScrollView. To make it scrollable,
 // we'll update content size here.
 -(void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
     [self refreshDisplayResolutions];
+#if !TARGET_OS_TV
+    [self layoutZoomPanControls];
+#endif
 
     CGFloat highestViewY = 0;
     
